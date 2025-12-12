@@ -1,0 +1,46 @@
+pipeline {
+    agent any
+
+    tools {
+        maven 'Maven'     // Le nom configuré dans Jenkins
+        jdk 'Java'        // Le JDK configuré dans Jenkins
+    }
+
+    environment {
+        SONAR_SCANNER = tool 'SonarQubeScanner'   // Nom du scanner configuré dans Jenkins
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                git branch: 'main', url: 'https://github.com/TON_REPO/simple-sonar-java.git'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh 'mvn clean compile'
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                withCredentials([string(credentialsId: 'sonar-token', variable: 'TOKEN')]) {
+
+                    sh """
+                    ${SONAR_SCANNER}/bin/sonar-scanner \
+                        -Dsonar.projectKey=projetinchaalah \
+                        -Dsonar.projectName=projetinchaalah \
+                        -Dsonar.projectVersion=1.0 \
+                        -Dsonar.sources=src/main/java \
+                        -Dsonar.language=java \
+                        -Dsonar.java.binaries=target/classes \
+                        -Dsonar.host.url=http://<IP_SONAR>:9000 \
+                        -Dsonar.login=${TOKEN}
+                    """
+                }
+            }
+        }
+    }
+}
